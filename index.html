@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consulta Estado Vehículo</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #121212; color: #e0e0e0; max-width: 800px; margin: 20px auto; padding: 0 15px; }
+    .row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .field { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 12px; color: #aaa; font-weight: 600; }
+    input, button { padding: 10px; border-radius: 6px; border: 1px solid #333; background: #1e1e1e; color: #fff; font-size: 14px; }
+    input:focus { outline: none; border-color: #2563eb; }
+    button { background: #2563eb; border: none; font-weight: bold; cursor: pointer; padding: 10px 24px; height: 40px; }
+    button:hover { background: #1d4ed8; }
+    .section { background: #181818; padding: 14px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #282828; }
+    .url-preview { font-family: monospace; font-size: 12px; color: #888; word-break: break-all; margin-top: 8px; }
+    .status { font-size: 13px; margin-bottom: 10px; color: #4ade80; font-family: monospace; }
+    .error { color: #f87171; }
+
+    .json-container {
+      background: #1e1e1e;
+      border: 1px solid #2d2d2d;
+      border-radius: 8px;
+      overflow-x: auto;
+      padding: 12px 0;
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .json-line { display: flex; padding-right: 16px; }
+    .json-line:hover { background: #262626; }
+    .line-num { min-width: 44px; text-align: right; padding-right: 16px; color: #858585; user-select: none; flex-shrink: 0; }
+    .line-code { white-space: pre; color: #d4d4d4; }
+    .json-key { color: #9cdcfe; }
+    .json-string { color: #ce9178; }
+    .json-boolean { color: #569cd6; }
+    .json-number { color: #b5cea8; }
+    .json-null { color: #569cd6; }
+  </style>
+</head>
+<body>
+
+  <div class="section">
+    <div class="row" style="margin-bottom: 0;">
+      <div class="field">
+        <label for="idCliente">idCliente</label>
+        <input type="text" id="idCliente" value="1339" oninput="updatePreview()">
+      </div>
+      <div class="field">
+        <label for="prefixoVeiculo">prefixoVeiculo</label>
+        <input type="text" id="prefixoVeiculo" value="901" oninput="updatePreview()">
+      </div>
+      <button onclick="sendRequest()">Consultar</button>
+    </div>
+
+    <div class="url-preview" id="urlPreview"></div>
+  </div>
+
+  <div class="section">
+    <div id="meta" class="status">Listo para consultar</div>
+    <div class="json-container" id="output">
+      <div class="json-line"><span class="line-num">1</span><span class="line-code">{}</span></div>
+    </div>
+  </div>
+
+  <script>
+    const PROTOCOLO = 'https://';
+    const DOMINIO = 'zn5' + '.' + 'sinopticoplus.com';
+    const RUTA = '/api/eqpt/status/fila/veiculo';
+    const BASE_URL = PROTOCOLO + DOMINIO + RUTA;
+
+    const AUTO_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMzM5OjEwMDE3NCIsImxnbiI6Im1ldHJvYnVzIiwicHN3IjoiMkFnc0UmIiwidHoiOiJBbWVyaWNhL01leGljb19DaXR5Iiwiem4iOjUsImlhdCI6MTY5NDAxMDQzMn0.xlO295Rw1vS28F2-KX3JNhlUxMrpI-32CY0auTr7Q_9s';
+
+    window.onload = () => {
+      updatePreview();
+    };
+
+    function buildUrl() {
+      const idCliente = encodeURIComponent(document.getElementById('idCliente').value.trim());
+      const prefixoVeiculo = encodeURIComponent(document.getElementById('prefixoVeiculo').value.trim());
+      return `${BASE_URL}?idCliente=${idCliente}&prefixoVeiculo=${prefixoVeiculo}`;
+    }
+
+    function updatePreview() {
+      document.getElementById('urlPreview').textContent = `GET ${buildUrl()}`;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function highlightJson(jsonText) {
+      const escaped = escapeHtml(jsonText);
+      const colored = escaped.replace(
+        /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        (match) => {
+          let cls = 'json-number';
+          if (/^"/.test(match)) {
+            cls = /:$/.test(match) ? 'json-key' : 'json-string';
+          } else if (/true|false/.test(match)) {
+            cls = 'json-boolean';
+          } else if (/null/.test(match)) {
+            cls = 'json-null';
+          }
+          return `<span class="${cls}">${match}</span>`;
+        }
+      );
+
+      return colored
+        .split('\n')
+        .map((line, idx) => `<div class="json-line"><span class="line-num">${idx + 1}</span><span class="line-code">${line}</span></div>`)
+        .join('');
+    }
+
+    async function sendRequest() {
+      const url = buildUrl();
+      const meta = document.getElementById('meta');
+      const output = document.getElementById('output');
+
+      meta.className = 'status';
+      meta.textContent = 'Consultando...';
+      const start = performance.now();
+
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'Authorization': AUTO_TOKEN
+          }
+        });
+
+        const time = Math.round(performance.now() - start);
+        const text = await res.text();
+
+        meta.textContent = `Status: ${res.status} | Tiempo: ${time}ms | Tamaño: ${text.length}b`;
+        if (!res.ok) meta.classList.add('error');
+
+        try {
+          const formatted = JSON.stringify(JSON.parse(text), null, 2);
+          output.innerHTML = highlightJson(formatted);
+        } catch {
+          output.innerHTML = `<div class="json-line"><span class="line-num">1</span><span class="line-code">${escapeHtml(text)}</span></div>`;
+        }
+      } catch (err) {
+        meta.className = 'status error';
+        meta.textContent = 'Error de red o bloqueo CORS en el navegador';
+        output.innerHTML = `<div class="json-line"><span class="line-num">1</span><span class="line-code">${escapeHtml(err.message)}</span></div>`;
+      }
+    }
+  </script>
+</body>
+</html>
