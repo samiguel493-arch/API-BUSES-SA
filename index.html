@@ -8,7 +8,6 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #121212; color: #e0e0e0; max-width: 800px; margin: 20px auto; padding: 0 15px; }
     
-    /* Encabezado con Logo SONDA y Título */
     .header {
       display: flex;
       align-items: center;
@@ -20,14 +19,28 @@
       border: 1px solid #282828;
       flex-wrap: wrap;
     }
-    .logo-img {
-      height: 48px;
-      width: auto;
+    .logo-box {
       background: #ffffff;
-      padding: 4px 10px;
+      padding: 6px 14px;
       border-radius: 8px;
-      object-fit: contain;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
+    }
+    .logo-main {
+      color: #1557d0;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+    .logo-sub {
+      color: #111827;
+      font-size: 9px;
+      font-weight: 600;
+      margin-top: 2px;
     }
     .header-title {
       margin: 0;
@@ -53,7 +66,6 @@
     .status { font-size: 13px; margin-bottom: 10px; color: #34d399; font-family: monospace; }
     .error { color: #f87171; }
 
-    /* Alerta cuando el económico no existe */
     .not-found-box {
       background: rgba(248, 113, 113, 0.12);
       border: 1px solid #f87171;
@@ -65,7 +77,6 @@
       text-align: center;
     }
 
-    /* Semáforo visual de equipamiento */
     .semaforo-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -152,7 +163,6 @@
       margin-bottom: 6px;
     }
 
-    /* Contenedor y paleta de colores para el JSON */
     .json-container {
       background: #14171f;
       border: 1px solid #262c3a;
@@ -174,7 +184,6 @@
     .json-number { color: #fbbf24; }
     .json-null { color: #38bdf8; }
 
-    /* Pie de página */
     .footer {
       text-align: center;
       font-size: 12px;
@@ -192,7 +201,10 @@
 <body>
 
   <div class="header">
-    <img id="logoSonda" class="logo-img" alt="Logo SONDA">
+    <div class="logo-box" aria-label="SONDA make it easy">
+      <span class="logo-main">SONDA</span>
+      <span class="logo-sub">make it easy</span>
+    </div>
     <div>
       <h1 class="header-title">SONDA - API BUSES</h1>
       <p class="header-subtitle">Consulta de estatus de equipamiento por unidad</p>
@@ -231,10 +243,6 @@
 
     const AUTO_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMzM5OjEwMDE3NCIsImxnbiI6Im1ldHJvYnVzIiwicHN3IjoiMkFnc0UmIiwidHoiOiJBbWVyaWNhL01leGljb19DaXR5Iiwiem4iOjUsImlhdCI6MTY5NDAxMDQzMn0.xlO295Rw1vS28F2-KX3JNhlUxMrpI-32CY0auTr7Q_9s';
 
-    window.onload = () => {
-      document.getElementById('logoSonda').src = 'https://prensariotila' + '.com/wp-content/uploads/2022/04/SONDA-azul-y-negro-1024x576.jpg';
-    };
-
     function buildUrl() {
       const prefixoVeiculo = encodeURIComponent(document.getElementById('prefixoVeiculo').value.trim());
       return `${BASE_URL}?idCliente=${ID_CLIENTE_FIJO}&prefixoVeiculo=${prefixoVeiculo}`;
@@ -247,7 +255,7 @@
     function highlightJson(jsonText) {
       const escaped = escapeHtml(jsonText);
       const colored = escaped.replace(
-        /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        /("(\u[a-zA-Z0-9]{4}|\[^u]|[^\"])*"(\s*:)?|(true|false|null)|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
         (match) => {
           let cls = 'json-number';
           if (/^"/.test(match)) {
@@ -262,7 +270,8 @@
       );
 
       return colored
-        .split('\n')
+        .split('
+')
         .map((line, idx) => `<div class="json-line"><span class="line-num">${idx + 1}</span><span class="line-code">${line}</span></div>`)
         .join('');
     }
@@ -271,7 +280,9 @@
       const ok = Boolean(conectado);
       const cls = ok ? 'ok' : 'fail';
       const txt = ok ? 'CONECTADO' : 'DESCONECTADO';
-      const detail = extra ? `Versión: ${escapeHtml(versao || '-')} &bull; Unidad: ${escapeHtml(extra)}` : `Versión: ${escapeHtml(versao || '-')}`;
+      const detail = extra
+        ? `Versión: ${escapeHtml(versao || '-')} &bull; Unidad: ${escapeHtml(extra)}`
+        : `Versión: ${escapeHtml(versao || '-')}`;
       return '<div class="semaforo-card ' + cls + '">' +
         '<div class="card-top">' +
           '<span class="card-role">' + role + '</span>' +
@@ -307,54 +318,70 @@
 
     function showJsonContainer(htmlContent, semaforoHtml) {
       const labelHtml = semaforoHtml ? '<div class="json-label">Detalle JSON</div>' : '';
-Usa el código con precaución.
-document.getElementById('outputWrapper').innerHTML = (semaforoHtml || '') + labelHtml + '' + htmlContent + '';
-}
-async function sendRequest() {
-const valorInput = document.getElementById('prefixoVeiculo').value.trim();
-const meta = document.getElementById('meta');
-if (!valorInput) {
-meta.className = 'status error';
-meta.textContent = 'Campo vacío';
-showNotFound();
-return;
-}
-const url = buildUrl();
-meta.className = 'status';
-meta.textContent = 'Consultando...';
-const start = performance.now();
-try {
-const res = await fetch(url, {
-method: 'GET',
-headers: { 'Authorization': AUTO_TOKEN }
-});
-const time = Math.round(performance.now() - start);
-const text = await res.text();
-meta.textContent = Status: ${res.status} | Tiempo: ${time}ms | Tamaño: ${text.length}b;
-if (res.status === 404 || !text.trim()) {
-meta.classList.add('error');
-showNotFound();
-return;
-}
-if (!res.ok) meta.classList.add('error');
-try {
-const parsed = JSON.parse(text);
-const isEmptyArray = Array.isArray(parsed) && parsed.length === 0;
-const isEmptyObject = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && Object.keys(parsed).length === 0;
-if (isEmptyArray || isEmptyObject) {
-meta.classList.add('error');
-showNotFound();
-return;
-}
-const semaforoHtml = buildSemaforoHtml(parsed);
-const formatted = JSON.stringify(parsed, null, 2);
-showJsonContainer(highlightJson(formatted), semaforoHtml);
-} catch {
-showJsonContainer('1' + escapeHtml(text) + '', '');
-}
-} catch (err) {
-meta.className = 'status error';
-meta.textContent = 'Error de red en el navegador';
-showJsonContainer('1' + escapeHtml(err.message) + '', '');
-}
-}
+      document.getElementById('outputWrapper').innerHTML =
+        (semaforoHtml || '') +
+        labelHtml +
+        '<div class="json-container" id="output">' + htmlContent + '</div>';
+    }
+
+    async function sendRequest() {
+      const valorInput = document.getElementById('prefixoVeiculo').value.trim();
+      const meta = document.getElementById('meta');
+
+      if (!valorInput) {
+        meta.className = 'status error';
+        meta.textContent = 'Campo vacío';
+        showNotFound();
+        return;
+      }
+
+      const url = buildUrl();
+      meta.className = 'status';
+      meta.textContent = 'Consultando...';
+      const start = performance.now();
+
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: { 'Authorization': AUTO_TOKEN }
+        });
+
+        const time = Math.round(performance.now() - start);
+        const text = await res.text();
+
+        meta.textContent = `Status: ${res.status} | Tiempo: ${time}ms | Tamaño: ${text.length}b`;
+
+        if (res.status === 404 || !text.trim()) {
+          meta.classList.add('error');
+          showNotFound();
+          return;
+        }
+
+        if (!res.ok) meta.classList.add('error');
+
+        try {
+          const parsed = JSON.parse(text);
+          const isEmptyArray = Array.isArray(parsed) && parsed.length === 0;
+          const isEmptyObject = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && Object.keys(parsed).length === 0;
+
+          if (isEmptyArray || isEmptyObject) {
+            meta.classList.add('error');
+            showNotFound();
+            return;
+          }
+
+          const semaforoHtml = buildSemaforoHtml(parsed);
+          const formatted = JSON.stringify(parsed, null, 2);
+          showJsonContainer(highlightJson(formatted), semaforoHtml);
+        } catch {
+          showJsonContainer('<div class="json-line"><span class="line-num">1</span><span class="line-code">' + escapeHtml(text) + '</span></div>', '');
+        }
+      } catch (err) {
+        meta.className = 'status error';
+        meta.textContent = 'Error de red en el navegador';
+        showJsonContainer('<div class="json-line"><span class="line-num">1</span><span class="line-code">' + escapeHtml(err.message) + '</span></div>', '');
+      }
+    }
+  </script>
+</body>
+</html>
