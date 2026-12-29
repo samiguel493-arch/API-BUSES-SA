@@ -53,6 +53,18 @@
     .status { font-size: 13px; margin-bottom: 10px; color: #4ade80; font-family: monospace; }
     .error { color: #f87171; }
 
+    /* Alerta cuando el económico no existe */
+    .not-found-box {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid #f87171;
+      color: #fca5a5;
+      padding: 16px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+    }
+
     .json-container {
       background: #1e1e1e;
       border: 1px solid #2d2d2d;
@@ -99,8 +111,10 @@
   <!-- RESULTADO JSON -->
   <div class="section">
     <div id="meta" class="status">Listo para consultar</div>
-    <div class="json-container" id="output">
-      <div class="json-line"><span class="line-num">1</span><span class="line-code">{}</span></div>
+    <div id="outputWrapper">
+      <div class="json-container" id="output">
+        <div class="json-line"><span class="line-num">1</span><span class="line-code">{}</span></div>
+      </div>
     </div>
   </div>
 
@@ -149,11 +163,28 @@
         .join('');
     }
 
-    async function sendRequest() {
-      const url = buildUrl();
-      const meta = document.getElementById('meta');
-      const output = document.getElementById('output');
+    function showNotFound() {
+      const wrapper = document.getElementById('outputWrapper');
+      wrapper.innerHTML = `<div class="not-found-box">el economico no exite, porfavor verificalo</div>`;
+    }
 
+    function showJsonContainer(htmlContent) {
+      const wrapper = document.getElementById('outputWrapper');
+      wrapper.innerHTML = `<div class="json-container" id="output">${htmlContent}</div>`;
+    }
+
+    async function sendRequest() {
+      const valorInput = document.getElementById('prefixoVeiculo').value.trim();
+      const meta = document.getElementById('meta');
+
+      if (!valorInput) {
+        meta.className = 'status error';
+        meta.textContent = 'Campo vacío';
+        showNotFound();
+        return;
+      }
+
+      const url = buildUrl();
       meta.className = 'status';
       meta.textContent = 'Consultando...';
       const start = performance.now();
@@ -170,18 +201,35 @@
         const text = await res.text();
 
         meta.textContent = `Status: ${res.status} | Tiempo: ${time}ms | Tamaño: ${text.length}b`;
+
+        if (res.status === 404 || !text.trim()) {
+          meta.classList.add('error');
+          showNotFound();
+          return;
+        }
+
         if (!res.ok) meta.classList.add('error');
 
         try {
-          const formatted = JSON.stringify(JSON.parse(text), null, 2);
-          output.innerHTML = highlightJson(formatted);
+          const parsed = JSON.parse(text);
+          const isEmptyArray = Array.isArray(parsed) && parsed.length === 0;
+          const isEmptyObject = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && Object.keys(parsed).length === 0;
+
+          if (isEmptyArray || isEmptyObject) {
+            meta.classList.add('error');
+            showNotFound();
+            return;
+          }
+
+          const formatted = JSON.stringify(parsed, null, 2);
+          showJsonContainer(highlightJson(formatted));
         } catch {
-          output.innerHTML = `<div class="json-line"><span class="line-num">1</span><span class="line-code">${escapeHtml(text)}</span></div>`;
+          showJsonContainer(`<div class="json-line"><span class="line-num">1</span><span class="line-code">${escapeHtml(text)}</span></div>`);
         }
       } catch (err) {
         meta.className = 'status error';
         meta.textContent = 'Error de red en el navegador';
-        output.innerHTML = `<div class="json-line"><span class="line-num">1</span><span class="line-code">${escapeHtml(err.message)}</span></div>`;
+        showJsonContainer(`<div class="json-line"><span class="line-num">1</span><span class="line-code">${escapeHtml(err.message)}</span></div>`);
       }
     }
   </script>
