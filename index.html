@@ -3,10 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Consulta Estado Vehículo</title>
+  <title>SONDA - API BUSES</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #121212; color: #e0e0e0; max-width: 800px; margin: 20px auto; padding: 0 15px; }
+    
+    /* Encabezado con Logo y Título */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #181818;
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border: 1px solid #282828;
+    }
+    .logo-box {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+    .header-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+    }
+    .header-subtitle {
+      margin: 2px 0 0 0;
+      font-size: 12px;
+      color: #888;
+    }
+
     .row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: flex-end; }
     .field { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
     label { font-size: 12px; color: #aaa; font-weight: 600; letter-spacing: 0.5px; }
@@ -42,6 +78,26 @@
 </head>
 <body>
 
+  <!-- ENCABEZADO CON LOGO Y TÍTULO -->
+  <div class="header">
+    <div class="logo-box">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 6v6"/>
+        <path d="M15 6v6"/>
+        <path d="M2 12h19.6"/>
+        <path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
+        <circle cx="7" cy="18" r="2"/>
+        <path d="M9 18h5"/>
+        <circle cx="16" cy="18" r="2"/>
+      </svg>
+    </div>
+    <div>
+      <h1 class="header-title">SONDA - API BUSES</h1>
+      <p class="header-subtitle">Consulta de estatus de equipamiento por unidad</p>
+    </div>
+  </div>
+
+  <!-- PANEL DE CONSULTA -->
   <div class="section">
     <div class="row" style="margin-bottom: 0;">
       <div class="field">
@@ -54,6 +110,7 @@
     <div class="url-preview" id="urlPreview"></div>
   </div>
 
+  <!-- RESULTADO JSON -->
   <div class="section">
     <div id="meta" class="status">Listo para consultar</div>
     <div class="json-container" id="output">
