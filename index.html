@@ -307,3 +307,54 @@
 
     function showJsonContainer(htmlContent, semaforoHtml) {
       const labelHtml = semaforoHtml ? '<div class="json-label">Detalle JSON</div>' : '';
+Usa el código con precaución.
+document.getElementById('outputWrapper').innerHTML = (semaforoHtml || '') + labelHtml + '' + htmlContent + '';
+}
+async function sendRequest() {
+const valorInput = document.getElementById('prefixoVeiculo').value.trim();
+const meta = document.getElementById('meta');
+if (!valorInput) {
+meta.className = 'status error';
+meta.textContent = 'Campo vacío';
+showNotFound();
+return;
+}
+const url = buildUrl();
+meta.className = 'status';
+meta.textContent = 'Consultando...';
+const start = performance.now();
+try {
+const res = await fetch(url, {
+method: 'GET',
+headers: { 'Authorization': AUTO_TOKEN }
+});
+const time = Math.round(performance.now() - start);
+const text = await res.text();
+meta.textContent = Status: ${res.status} | Tiempo: ${time}ms | Tamaño: ${text.length}b;
+if (res.status === 404 || !text.trim()) {
+meta.classList.add('error');
+showNotFound();
+return;
+}
+if (!res.ok) meta.classList.add('error');
+try {
+const parsed = JSON.parse(text);
+const isEmptyArray = Array.isArray(parsed) && parsed.length === 0;
+const isEmptyObject = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && Object.keys(parsed).length === 0;
+if (isEmptyArray || isEmptyObject) {
+meta.classList.add('error');
+showNotFound();
+return;
+}
+const semaforoHtml = buildSemaforoHtml(parsed);
+const formatted = JSON.stringify(parsed, null, 2);
+showJsonContainer(highlightJson(formatted), semaforoHtml);
+} catch {
+showJsonContainer('1' + escapeHtml(text) + '', '');
+}
+} catch (err) {
+meta.className = 'status error';
+meta.textContent = 'Error de red en el navegador';
+showJsonContainer('1' + escapeHtml(err.message) + '', '');
+}
+}
