@@ -65,7 +65,94 @@
       text-align: center;
     }
 
-    /* Contenedor y nueva paleta de colores para el JSON */
+    /* Semáforo visual de equipamiento */
+    .semaforo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .semaforo-card {
+      background: #14171f;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .semaforo-card.ok {
+      border-left: 4px solid #10b981;
+    }
+    .semaforo-card.fail {
+      border-left: 4px solid #ef4444;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-role {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .badge.ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .badge.fail {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot.ok {
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+    }
+    .dot.fail {
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+    .card-id {
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      word-break: break-all;
+    }
+    .card-meta {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .json-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #64748b;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    /* Contenedor y paleta de colores para el JSON */
     .json-container {
       background: #14171f;
       border: 1px solid #262c3a;
@@ -81,11 +168,11 @@
     .line-num { min-width: 44px; text-align: right; padding-right: 16px; color: #5c677d; user-select: none; flex-shrink: 0; }
     .line-code { white-space: pre; color: #94a3b8; }
     
-    .json-key { color: #c084fc; font-weight: 600; }   /* Claves en morado vibrante */
-    .json-string { color: #34d399; }                     /* Textos en verde esmeralda */
-    .json-boolean { color: #fb7185; font-weight: 600; }  /* true / false en rosa coral */
-    .json-number { color: #fbbf24; }                     /* Números en amarillo ámbar */
-    .json-null { color: #38bdf8; }                       /* null en azul cielo */
+    .json-key { color: #c084fc; font-weight: 600; }
+    .json-string { color: #34d399; }
+    .json-boolean { color: #fb7185; font-weight: 600; }
+    .json-number { color: #fbbf24; }
+    .json-null { color: #38bdf8; }
 
     /* Pie de página */
     .footer {
@@ -124,7 +211,7 @@
     </div>
   </div>
 
-  <!-- RESULTADO JSON -->
+  <!-- RESULTADO SEMÁFORO + JSON -->
   <div class="section">
     <div id="meta" class="status">Listo para consultar</div>
     <div id="outputWrapper">
@@ -158,7 +245,7 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function highlightJson(jsonText) {
@@ -184,75 +271,38 @@
         .join('');
     }
 
-    function showNotFound() {
-      const wrapper = document.getElementById('outputWrapper');
-      wrapper.innerHTML = `<div class="not-found-box">el economico no exite, porfavor verificalo</div>`;
-    }
+    function buildSemaforoHtml(parsed) {
+      const items = Array.isArray(parsed) ? parsed : [parsed];
+      let cards = '';
 
-    function showJsonContainer(htmlContent) {
-      const wrapper = document.getElementById('outputWrapper');
-      wrapper.innerHTML = `<div class="json-container" id="output">${htmlContent}</div>`;
-    }
+      items.forEach(bus => {
+        if (!bus || typeof bus !== 'object') return;
 
-    async function sendRequest() {
-      const valorInput = document.getElementById('prefixoVeiculo').value.trim();
-      const meta = document.getElementById('meta');
-
-      if (!valorInput) {
-        meta.className = 'status error';
-        meta.textContent = 'Campo vacío';
-        showNotFound();
-        return;
-      }
-
-      const url = buildUrl();
-      meta.className = 'status';
-      meta.textContent = 'Consultando...';
-      const start = performance.now();
-
-      try {
-        const res = await fetch(url, {
-          method: 'GET',
-          headers: {
-            'Authorization': AUTO_TOKEN
-          }
-        });
-
-        const time = Math.round(performance.now() - start);
-        const text = await res.text();
-
-        meta.textContent = `Status: ${res.status} | Tiempo: ${time}ms | Tamaño: ${text.length}b`;
-
-        if (res.status === 404 || !text.trim()) {
-          meta.classList.add('error');
-          showNotFound();
-          return;
+        // Tarjeta del Módulo Principal
+        if ('modulo' in bus || 'equipamentoConectado' in bus) {
+          const ok = Boolean(bus.equipamentoConectado);
+          const estadoCls = ok ? 'ok' : 'fail';
+          const estadoTxt = ok ? 'CONECTADO' : 'DESCONECTADO';
+          cards += `
+            <div class="semaforo-card ${estadoCls}">
+              <div class="card-top">
+                <span class="card-role">Módulo Principal</span>
+                <span class="badge ${estadoCls}"><span class="dot ${estadoCls}"></span>${estadoTxt}</span>
+              </div>
+              <div class="card-id">${escapeHtml(bus.modulo || 'Sin ID')}</div>
+              <div class="card-meta">Versión: ${escapeHtml(bus.versao || '-')} &bull; Unidad: ${escapeHtml(bus.veiculo || '-')}</div>
+            </div>
+          `;
         }
 
-        if (!res.ok) meta.classList.add('error');
-
-        try {
-          const parsed = JSON.parse(text);
-          const isEmptyArray = Array.isArray(parsed) && parsed.length === 0;
-          const isEmptyObject = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && Object.keys(parsed).length === 0;
-
-          if (isEmptyArray || isEmptyObject) {
-            meta.classList.add('error');
-            showNotFound();
-            return;
-          }
-
-          const formatted = JSON.stringify(parsed, null, 2);
-          showJsonContainer(highlightJson(formatted));
-        } catch {
-          showJsonContainer(`<div class="json-line"><span class="line-num">1</span><span class="line-code">${escapeHtml(text)}</span></div>`);
-        }
-      } catch (err) {
-        meta.className = 'status error';
-        meta.textContent = 'Error de red en el navegador';
-        showJsonContainer(`<div class="json-line"><span class="line-num">1</span><span class="line-code">${escapeHtml(err.message)}</span></div>`);
-      }
-    }
-  </script>
-</body>
-</html>
+        // Tarjetas de cada Equipo / Validador
+        if (Array.isArray(bus.equipamentos)) {
+          bus.equipamentos.forEach((eq, index) => {
+            const ok = Boolean(eq.equipamentoConectado);
+            const estadoCls = ok ? 'ok' : 'fail';
+            const estadoTxt = ok ? 'CONECTADO' : 'DESCONECTADO';
+            cards += `
+              <div class="semaforo-card ${estadoCls}">
+                <div class="card-top">
+                  <span class="card-role">Equipamento ${index + 1}</span>
+                  <span class="badge ${estadoCls}"><span class="dot ${estadoCls}"></span>${estadoTxt}</span>
