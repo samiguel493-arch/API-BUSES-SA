@@ -191,7 +191,6 @@
 </head>
 <body>
 
-  <!-- ENCABEZADO CON LOGO Y TÍTULO -->
   <div class="header">
     <img id="logoSonda" class="logo-img" alt="Logo SONDA">
     <div>
@@ -200,7 +199,6 @@
     </div>
   </div>
 
-  <!-- PANEL DE CONSULTA -->
   <div class="section">
     <div class="row">
       <div class="field">
@@ -211,7 +209,6 @@
     </div>
   </div>
 
-  <!-- RESULTADO SEMÁFORO + JSON -->
   <div class="section">
     <div id="meta" class="status">Listo para consultar</div>
     <div id="outputWrapper">
@@ -221,7 +218,6 @@
     </div>
   </div>
 
-  <!-- PIE DE PÁGINA -->
   <footer class="footer">
     Powered by <strong>SaS®</strong>
   </footer>
@@ -271,38 +267,43 @@
         .join('');
     }
 
+    function makeCard(role, id, versao, conectado, extra) {
+      const ok = Boolean(conectado);
+      const cls = ok ? 'ok' : 'fail';
+      const txt = ok ? 'CONECTADO' : 'DESCONECTADO';
+      const detail = extra ? `Versión: ${escapeHtml(versao || '-')} &bull; Unidad: ${escapeHtml(extra)}` : `Versión: ${escapeHtml(versao || '-')}`;
+      return '<div class="semaforo-card ' + cls + '">' +
+        '<div class="card-top">' +
+          '<span class="card-role">' + role + '</span>' +
+          '<span class="badge ' + cls + '"><span class="dot ' + cls + '"></span>' + txt + '</span>' +
+        '</div>' +
+        '<div class="card-id">' + escapeHtml(id || 'Sin ID') + '</div>' +
+        '<div class="card-meta">' + detail + '</div>' +
+      '</div>';
+    }
+
     function buildSemaforoHtml(parsed) {
       const items = Array.isArray(parsed) ? parsed : [parsed];
       let cards = '';
 
       items.forEach(bus => {
         if (!bus || typeof bus !== 'object') return;
-
-        // Tarjeta del Módulo Principal
         if ('modulo' in bus || 'equipamentoConectado' in bus) {
-          const ok = Boolean(bus.equipamentoConectado);
-          const estadoCls = ok ? 'ok' : 'fail';
-          const estadoTxt = ok ? 'CONECTADO' : 'DESCONECTADO';
-          cards += `
-            <div class="semaforo-card ${estadoCls}">
-              <div class="card-top">
-                <span class="card-role">Módulo Principal</span>
-                <span class="badge ${estadoCls}"><span class="dot ${estadoCls}"></span>${estadoTxt}</span>
-              </div>
-              <div class="card-id">${escapeHtml(bus.modulo || 'Sin ID')}</div>
-              <div class="card-meta">Versión: ${escapeHtml(bus.versao || '-')} &bull; Unidad: ${escapeHtml(bus.veiculo || '-')}</div>
-            </div>
-          `;
+          cards += makeCard('Módulo Principal', bus.modulo, bus.versao, bus.equipamentoConectado, bus.veiculo);
         }
-
-        // Tarjetas de cada Equipo / Validador
         if (Array.isArray(bus.equipamentos)) {
           bus.equipamentos.forEach((eq, index) => {
-            const ok = Boolean(eq.equipamentoConectado);
-            const estadoCls = ok ? 'ok' : 'fail';
-            const estadoTxt = ok ? 'CONECTADO' : 'DESCONECTADO';
-            cards += `
-              <div class="semaforo-card ${estadoCls}">
-                <div class="card-top">
-                  <span class="card-role">Equipamento ${index + 1}</span>
-                  <span class="badge ${estadoCls}"><span class="dot ${estadoCls}"></span>${estadoTxt}</span>
+            cards += makeCard('Equipamento ' + (index + 1), eq.equipamento, eq.versao, eq.equipamentoConectado, '');
+          });
+        }
+      });
+
+      return cards ? '<div class="semaforo-grid">' + cards + '</div>' : '';
+    }
+
+    function showNotFound() {
+      document.getElementById('outputWrapper').innerHTML = '<div class="not-found-box">el economico no exite, porfavor verificalo</div>';
+    }
+
+    function showJsonContainer(htmlContent, semaforoHtml) {
+      const labelHtml = semaforoHtml ? '<div class="json-label">Detalle JSON</div>' : '';
