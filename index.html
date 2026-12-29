@@ -62,6 +62,7 @@
     input:focus { outline: none; border-color: #2563eb; }
     button { background: #2563eb; border: none; font-weight: bold; cursor: pointer; padding: 10px 24px; height: 40px; }
     button:hover { background: #1d4ed8; }
+    button:disabled { background: #1e3a8a; opacity: 0.7; cursor: wait; }
     .section { background: #181818; padding: 14px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #282828; }
     .status { font-size: 13px; margin-bottom: 10px; color: #34d399; font-family: monospace; }
     .error { color: #f87171; }
@@ -212,13 +213,13 @@
   </div>
 
   <div class="section">
-    <div class="row">
+    <form id="searchForm" class="row">
       <div class="field">
         <label for="prefixoVeiculo">ECONOMICO</label>
-        <input type="text" id="prefixoVeiculo" value="901" onkeydown="if(event.key==='Enter') sendRequest()">
+        <input type="text" id="prefixoVeiculo" value="901" autocomplete="off">
       </div>
-      <button onclick="sendRequest()">Consultar</button>
-    </div>
+      <button type="submit" id="btnConsultar">Consultar</button>
+    </form>
   </div>
 
   <div class="section">
@@ -245,7 +246,7 @@
 
     function buildUrl() {
       const prefixoVeiculo = encodeURIComponent(document.getElementById('prefixoVeiculo').value.trim());
-      return `${BASE_URL}?idCliente=${ID_CLIENTE_FIJO}&prefixoVeiculo=${prefixoVeiculo}`;
+      return BASE_URL + '?idCliente=' + ID_CLIENTE_FIJO + '&prefixoVeiculo=' + prefixoVeiculo;
     }
 
     function escapeHtml(str) {
@@ -256,7 +257,7 @@
       const escaped = escapeHtml(jsonText);
       const colored = escaped.replace(
         /("(\u[a-zA-Z0-9]{4}|\[^u]|[^\"])*"(\s*:)?|(true|false|null)|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
-        (match) => {
+        function(match) {
           let cls = 'json-number';
           if (/^"/.test(match)) {
             cls = /:$/.test(match) ? 'json-key' : 'json-string';
@@ -265,14 +266,15 @@
           } else if (/null/.test(match)) {
             cls = 'json-null';
           }
-          return `<span class="${cls}">${match}</span>`;
+          return '<span class="' + cls + '">' + match + '</span>';
         }
       );
 
       return colored
-        .split('
-')
-        .map((line, idx) => `<div class="json-line"><span class="line-num">${idx + 1}</span><span class="line-code">${line}</span></div>`)
+        .split('\n')
+        .map(function(line, idx) {
+          return '<div class="json-line"><span class="line-num">' + (idx + 1) + '</span><span class="line-code">' + line + '</span></div>';
+        })
         .join('');
     }
 
@@ -281,8 +283,8 @@
       const cls = ok ? 'ok' : 'fail';
       const txt = ok ? 'CONECTADO' : 'DESCONECTADO';
       const detail = extra
-        ? `Versión: ${escapeHtml(versao || '-')} &bull; Unidad: ${escapeHtml(extra)}`
-        : `Versión: ${escapeHtml(versao || '-')}`;
+        ? 'Versión: ' + escapeHtml(versao || '-') + ' &bull; Unidad: ' + escapeHtml(extra)
+        : 'Versión: ' + escapeHtml(versao || '-');
       return '<div class="semaforo-card ' + cls + '">' +
         '<div class="card-top">' +
           '<span class="card-role">' + role + '</span>' +
@@ -297,13 +299,13 @@
       const items = Array.isArray(parsed) ? parsed : [parsed];
       let cards = '';
 
-      items.forEach(bus => {
+      items.forEach(function(bus) {
         if (!bus || typeof bus !== 'object') return;
         if ('modulo' in bus || 'equipamentoConectado' in bus) {
           cards += makeCard('Módulo Principal', bus.modulo, bus.versao, bus.equipamentoConectado, bus.veiculo);
         }
         if (Array.isArray(bus.equipamentos)) {
-          bus.equipamentos.forEach((eq, index) => {
+          bus.equipamentos.forEach(function(eq, index) {
             cards += makeCard('Equipamento ' + (index + 1), eq.equipamento, eq.versao, eq.equipamentoConectado, '');
           });
         }
@@ -324,9 +326,12 @@
         '<div class="json-container" id="output">' + htmlContent + '</div>';
     }
 
-    async function sendRequest() {
+    async function sendRequest(event) {
+      if (event) event.preventDefault();
+
       const valorInput = document.getElementById('prefixoVeiculo').value.trim();
       const meta = document.getElementById('meta');
+      const btn = document.getElementById('btnConsultar');
 
       if (!valorInput) {
         meta.className = 'status error';
@@ -338,6 +343,7 @@
       const url = buildUrl();
       meta.className = 'status';
       meta.textContent = 'Consultando...';
+      btn.disabled = true;
       const start = performance.now();
 
       try {
@@ -349,7 +355,7 @@
         const time = Math.round(performance.now() - start);
         const text = await res.text();
 
-        meta.textContent = `Status: ${res.status} | Tiempo: ${time}ms | Tamaño: ${text.length}b`;
+        meta.textContent = 'Status: ' + res.status + ' | Tiempo: ' + time + 'ms | Tamaño: ' + text.length + 'b';
 
         if (res.status === 404 || !text.trim()) {
           meta.classList.add('error');
@@ -373,15 +379,24 @@
           const semaforoHtml = buildSemaforoHtml(parsed);
           const formatted = JSON.stringify(parsed, null, 2);
           showJsonContainer(highlightJson(formatted), semaforoHtml);
-        } catch {
+        } catch (parseErr) {
           showJsonContainer('<div class="json-line"><span class="line-num">1</span><span class="line-code">' + escapeHtml(text) + '</span></div>', '');
         }
       } catch (err) {
         meta.className = 'status error';
         meta.textContent = 'Error de red en el navegador';
         showJsonContainer('<div class="json-line"><span class="line-num">1</span><span class="line-code">' + escapeHtml(err.message) + '</span></div>', '');
+      } finally {
+        btn.disabled = false;
       }
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const form = document.getElementById('searchForm');
+      if (form) {
+        form.addEventListener('submit', sendRequest);
+      }
+    });
   </script>
 </body>
 </html>
