@@ -3,27 +3,511 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SONDA - En Mantenimiento</title>
+  <title>SONDA - API BUSES</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background-color: #0d1117;
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #121212; color: #e0e0e0; max-width: 800px; margin: 20px auto; padding: 0 15px; }
+    
+    .header {
       display: flex;
-      justify-content: center;
       align-items: center;
-      min-height: 100vh;
-      overflow: hidden;
+      gap: 16px;
+      background: #181818;
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border: 1px solid #282828;
+      flex-wrap: wrap;
     }
-    img {
-      max-width: 100%;
-      max-height: 100vh;
-      width: auto;
-      height: auto;
-      object-fit: contain;
+    .logo-box {
+      background: #ffffff;
+      padding: 6px 14px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-main {
+      color: #1557d0;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+    .logo-sub {
+      color: #111827;
+      font-size: 9px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .header-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+    }
+    .header-subtitle {
+      margin: 2px 0 0 0;
+      font-size: 12px;
+      color: #888;
+    }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .field { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 12px; color: #aaa; font-weight: 600; letter-spacing: 0.5px; }
+    input, button { padding: 10px; border-radius: 6px; border: 1px solid #333; background: #1e1e1e; color: #fff; font-size: 14px; }
+    input:focus { outline: none; border-color: #2563eb; }
+    button { background: #2563eb; border: none; font-weight: bold; cursor: pointer; padding: 10px 24px; height: 40px; }
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #1e3a8a; opacity: 0.7; cursor: wait; }
+    .section { background: #181818; padding: 14px; border-radius: 8px; margin-bottom: 12px; border: 1px solid #282828; }
+    .status-msg { font-size: 13px; margin-bottom: 10px; color: #34d399; font-family: monospace; }
+    .status-msg.error { color: #f87171; }
+    .status-msg.hidden { display: none; }
+
+    .not-found-box {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid #f87171;
+      color: #fca5a5;
+      padding: 16px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Banner superior con el Económico */
+    .economico-banner {
+      background: #14171f;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .economico-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .economico-val {
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 18px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    /* Bloque principal separado: ID A8 arriba + Versión de XPAD abajo con semáforo */
+    .principal-wrapper {
+      background: #14171f;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .principal-wrapper.ok {
+      border-left: 4px solid #10b981;
+    }
+    .principal-wrapper.fail {
+      border-left: 4px solid #ef4444;
+    }
+    .a8-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #262c3a;
+    }
+    .xpad-block {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .xpad-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* Grid de Paneles (antes Equipamentos) */
+    .semaforo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .semaforo-card {
+      background: #14171f;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .semaforo-card.ok {
+      border-left: 4px solid #10b981;
+    }
+    .semaforo-card.fail {
+      border-left: 4px solid #ef4444;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-role {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .badge.ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .badge.fail {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot.ok {
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+    }
+    .dot.fail {
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+    .card-id {
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+      word-break: break-all;
+    }
+    .card-meta {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .timestamp-text {
+      font-size: 12px;
+      color: #888888;
+      font-family: monospace;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .json-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #64748b;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .json-container {
+      background: #14171f;
+      border: 1px solid #262c3a;
+      border-radius: 8px;
+      overflow-x: auto;
+      padding: 12px 0;
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .json-line { display: flex; padding-right: 16px; }
+    .json-line:hover { background: #1d222e; }
+    .line-num { min-width: 44px; text-align: right; padding-right: 16px; color: #5c677d; user-select: none; flex-shrink: 0; }
+    .line-code { white-space: pre; color: #94a3b8; }
+    
+    .json-key { color: #c084fc; font-weight: 600; }
+    .json-string { color: #34d399; }
+    .json-boolean { color: #fb7185; font-weight: 600; }
+    .json-number { color: #fbbf24; }
+    .json-null { color: #38bdf8; }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+      margin-top: 20px;
+      padding-bottom: 10px;
+      letter-spacing: 0.4px;
+    }
+    .footer strong {
+      color: #888;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
-  <img src="mantenimiento.jpeg" alt="Estamos en mantenimiento">
+
+  <div class="header">
+    <div class="logo-box" aria-label="SONDA make it easy">
+      <span class="logo-main">SONDA</span>
+      <span class="logo-sub">make it easy</span>
+    </div>
+    <div>
+      <h1 class="header-title">SONDA - API BUSES</h1>
+      <p class="header-subtitle">Consulta de estatus de equipamiento por unidad</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <form id="searchForm" class="row">
+      <div class="field">
+        <label for="prefixoVeiculo">ECONOMICO</label>
+        <input type="text" id="prefixoVeiculo" value="901" autocomplete="off">
+      </div>
+      <button type="submit" id="btnConsultar">Consultar</button>
+    </form>
+  </div>
+
+  <div class="section">
+    <div id="meta" class="status-msg">Listo para consultar</div>
+    <div id="outputWrapper">
+      <div class="json-container" id="output">
+        <div class="json-line"><span class="line-num">1</span><span class="line-code">{}</span></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Powered by <strong>SaS®</strong>
+  </footer>
+
+  <script>
+    const PROTOCOLO = 'https://';
+    const DOMINIO = 'zn5' + '.' + 'sinopticoplus.com';
+    const RUTA = '/api/eqpt/status/fila/veiculo';
+    const BASE_URL = PROTOCOLO + DOMINIO + RUTA;
+    const ID_CLIENTE_FIJO = '1339';
+
+    const AUTO_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMzM5OjEwMDE3NCIsImxnbiI6Im1ldHJvYnVzIiwicHN3IjoiMkFnc0UmIiwidHoiOiJBbWVyaWNhL01leGljb19DaXR5Iiwiem4iOjUsImlhdCI6MTY5NDAxMDQzMn0.xlO295Rw1vS28F2-KX3JNhlUxMrpI-32CY0auTr7Q_9s';
+
+    function buildUrl() {
+      const prefixoVeiculo = encodeURIComponent(document.getElementById('prefixoVeiculo').value.trim());
+      return BASE_URL + '?idCliente=' + ID_CLIENTE_FIJO + '&prefixoVeiculo=' + prefixoVeiculo;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getFormattedDateTime() {
+      const now = new Date();
+      const fecha = now.toLocaleDateString('es-MX', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+      const hora = now.toLocaleTimeString('es-MX', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      return 'FECHA DE CONSULTA: ' + fecha + ' , HORA DE CONSULTA: ' + hora;
+    }
+
+    function highlightJson(jsonText) {
+      const escaped = escapeHtml(jsonText);
+      const colored = escaped.replace(
+        /("(\u[a-zA-Z0-9]{4}|\[^u]|[^\"])*"(\s*:)?|(true|false|null)|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        function(match) {
+          let cls = 'json-number';
+          if (/^"/.test(match)) {
+            cls = /:$/.test(match) ? 'json-key' : 'json-string';
+          } else if (/true|false/.test(match)) {
+            cls = 'json-boolean';
+          } else if (/null/.test(match)) {
+            cls = 'json-null';
+          }
+          return '<span class="' + cls + '">' + match + '</span>';
+        }
+      );
+
+      return colored
+        .split('\n')
+        .map(function(line, idx) {
+          return '<div class="json-line"><span class="line-num">' + (idx + 1) + '</span><span class="line-code">' + line + '</span></div>';
+        })
+        .join('');
+    }
+
+    function makePanelCard(role, id, versao, conectado) {
+      const ok = Boolean(conectado);
+      const cls = ok ? 'ok' : 'fail';
+      const txt = ok ? 'CONECTADO' : 'DESCONECTADO';
+      return '<div class="semaforo-card ' + cls + '">' +
+        '<div class="card-top">' +
+          '<span class="card-role">' + role + '</span>' +
+          '<span class="badge ' + cls + '"><span class="dot ' + cls + '"></span>' + txt + '</span>' +
+        '</div>' +
+        '<div class="card-id">' + escapeHtml(id || 'Sin ID') + '</div>' +
+        '<div class="card-meta">Versión: ' + escapeHtml(versao || '-') + '</div>' +
+      '</div>';
+    }
+
+    function buildSemaforoHtml(parsed) {
+      const items = Array.isArray(parsed) ? parsed : [parsed];
+      let html = '';
+
+      items.forEach(function(bus) {
+        if (!bus || typeof bus !== 'object') return;
+
+        // 1. Arriba: Económico
+        const unidad = bus.veiculo || document.getElementById('prefixoVeiculo').value.trim();
+        html += '<div class="economico-banner">' +
+          '<span class="economico-label">Económico</span>' +
+          '<span class="economico-val">' + escapeHtml(unidad || '-') + '</span>' +
+        '</div>';
+
+        // 2. Separado: ID A8 (sin estado) y abajo Versión de XPAD (con estado y semáforo)
+        if ('modulo' in bus || 'equipamentoConectado' in bus || 'versao' in bus) {
+          const ok = Boolean(bus.equipamentoConectado);
+          const cls = ok ? 'ok' : 'fail';
+          const txt = ok ? 'CONECTADO' : 'DESCONECTADO';
+
+          html += '<div class="principal-wrapper ' + cls + '">' +
+            '<div class="a8-block">' +
+              '<span class="card-role">ID A8</span>' +
+              '<div class="card-id">' + escapeHtml(bus.modulo || 'Sin ID') + '</div>' +
+            '</div>' +
+            '<div class="xpad-block">' +
+              '<div class="xpad-info">' +
+                '<span class="card-role">Versión de XPAD</span>' +
+                '<div class="card-id">' + escapeHtml(bus.versao || '-') + '</div>' +
+              '</div>' +
+              '<span class="badge ' + cls + '"><span class="dot ' + cls + '"></span>' + txt + '</span>' +
+            '</div>' +
+          '</div>';
+        }
+
+        // 3. Paneles sucesivos (antes Equipamentos)
+        if (Array.isArray(bus.equipamentos) && bus.equipamentos.length > 0) {
+          let panelCards = '';
+          bus.equipamentos.forEach(function(eq, index) {
+            panelCards += makePanelCard('PANEL ' + (index + 1), eq.equipamento, eq.versao, eq.equipamentoConectado);
+          });
+          html += '<div class="semaforo-grid">' + panelCards + '</div>';
+        }
+      });
+
+      return html;
+    }
+
+    function showNotFound() {
+      document.getElementById('outputWrapper').innerHTML = '<div class="not-found-box">el economico no exite, porfavor verificalo</div>';
+    }
+
+    function showJsonContainer(htmlContent, semaforoHtml) {
+      const timestampHtml = semaforoHtml ? '<div class="timestamp-text">' + getFormattedDateTime() + '</div>' : '';
+      const labelHtml = semaforoHtml ? '<div class="json-label">Detalle JSON</div>' : '';
+      document.getElementById('outputWrapper').innerHTML =
+        (semaforoHtml || '') +
+        timestampHtml +
+        labelHtml +
+        '<div class="json-container" id="output">' + htmlContent + '</div>';
+    }
+
+    async function sendRequest(event) {
+      if (event) event.preventDefault();
+
+      const valorInput = document.getElementById('prefixoVeiculo').value.trim();
+      const meta = document.getElementById('meta');
+      const btn = document.getElementById('btnConsultar');
+
+      if (!valorInput) {
+        meta.className = 'status-msg error';
+        meta.textContent = 'Campo vacío';
+        showNotFound();
+        return;
+      }
+
+      const url = buildUrl();
+      meta.className = 'status-msg';
+      meta.textContent = 'Consultando...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: { 'Authorization': AUTO_TOKEN }
+        });
+
+        const text = await res.text();
+
+        if (res.status === 404 || !text.trim()) {
+          meta.classList.add('hidden');
+          showNotFound();
+          return;
+        }
+
+        try {
+          const parsed = JSON.parse(text);
+          const isEmptyArray = Array.isArray(parsed) && parsed.length === 0;
+          const isEmptyObject = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) && Object.keys(parsed).length === 0;
+
+          if (isEmptyArray || isEmptyObject) {
+            meta.classList.add('hidden');
+            showNotFound();
+            return;
+          }
+
+          meta.classList.add('hidden');
+          const semaforoHtml = buildSemaforoHtml(parsed);
+          const formatted = JSON.stringify(parsed, null, 2);
+          showJsonContainer(highlightJson(formatted), semaforoHtml);
+        } catch (parseErr) {
+          meta.classList.add('hidden');
+          showJsonContainer('<div class="json-line"><span class="line-num">1</span><span class="line-code">' + escapeHtml(text) + '</span></div>', '');
+        }
+      } catch (err) {
+        meta.className = 'status-msg error';
+        meta.textContent = 'Error de red en el navegador';
+        showJsonContainer('<div class="json-line"><span class="line-num">1</span><span class="line-code">' + escapeHtml(err.message) + '</span></div>', '');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const form = document.getElementById('searchForm');
+      if (form) {
+        form.addEventListener('submit', sendRequest);
+      }
+    });
+  </script>
 </body>
 </html>
